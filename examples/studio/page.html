@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f2f6f3; color: #19352b; font: 16px/1.5 system-ui, sans-serif }
+  main { width: min(92%, 960px); margin: 32px auto; display: grid; gap: 20px }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
+  header form { display: flex; align-items: center; gap: 12px }
+  h1, h2 { margin: 0; letter-spacing: -.02em }
+  h2 { font-size: 20px; margin-bottom: 12px }
+  section { background: #fff; border: 1px solid #dce5df; border-radius: 16px; padding: 24px }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px }
+  label { font-size: 14px; display: block }
+  input, select { width: 100%; padding: 10px; border: 1px solid #8fa89c; border-radius: 8px; font: inherit; margin-top: 4px }
+  button { font: inherit; color: #fff; background: #195742; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer }
+  button.quiet { background: none; color: #195742; border: 1px solid #8fa89c }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px }
+  .images { display: flex; gap: 12px; flex-wrap: wrap }
+  .images button { padding: 6px 10px; font-size: 14px }
+  .chosen { outline: 3px solid #195742 }
+  .error { background: #fdecea; border-color: #e5b4ae; color: #7c2015 }
+  ol { list-style: none; margin: 0; padding: 0 }
+  li { padding: 12px 0; border-top: 1px solid #e6ece8 }
+  li:first-child { border-top: 0 }
+  time, .muted { color: #587266; font-size: 14px }
+  li p { margin: 0; overflow-wrap: anywhere }
+  li b { font-weight: 600 }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 8px 0 0; font-size: 14px }
+  dt { color: #587266 }
+  dt::first-letter { text-transform: uppercase }
+  dd { margin: 0; overflow-wrap: anywhere }
+  del { color: #587266; margin-right: 4px }
+</style>
+<main>
+{{if .Error}}<section class="error" role="alert">{{.Error}}</section>{{end}}
+{{if not .User}}
+<section>
+  <h1>Studio</h1>
+  <form action="/login" method="post">
+    <div class="fields">
+      <label>Account<select name="user"><option>editor</option><option>viewer</option></select></label>
+      <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="actions"><button>Sign in</button></div>
+  </form>
+</section>
+{{else}}
+<header>
+  <h1>Studio</h1>
+  <form action="/logout" method="post"><span>Signed in as {{.User}}</span><button class="quiet">Sign out</button></form>
+</header>
+<section>
+  <h2>Product{{with .Product.Status}} <span class="muted">{{.}}</span>{{end}}</h2>
+  <form action="/product" method="post">
+    <div class="fields">
+      <label>Name<input name="name" value="{{.Product.Name}}" required></label>
+      <label>Price in cents<input name="price" type="number" min="0" value="{{.Product.Price}}" required></label>
+      <label>Private note<input name="note" autocomplete="off" placeholder="Leave empty to keep"></label>
+    </div>
+    <div class="actions"><button>Save as draft</button></div>
+  </form>
+  {{if .Product.ID}}<form action="/product/announce" method="post"><div class="actions"><button class="quiet">Announce</button></div></form>{{end}}
+</section>
+{{if .Product.ID}}
+<section>
+  <h2>Cover</h2>
+  {{$cover := .Product.Cover}}
+  <div class="images">
+  {{range .Images}}
+    <form action="/product/cover" method="post">
+      <input type="hidden" name="asset" value="{{.Asset.ID}}">
+      <button class="quiet{{if eq (print .Asset.ID) $cover}} chosen{{end}}">{{.Asset.Filename}}</button>
+    </form>
+  {{else}}<p class="muted">No images yet.</p>{{end}}
+  </div>
+  {{if eq .User "editor"}}<p><a href="/manager/index.html">Upload images</a></p>{{end}}
+</section>
+<section>
+  <h2>Activity</h2>
+  <ol>
+  {{range .Entries}}
+    <li><p>{{range .Parts}}{{if .Kind}}<b class="{{.Kind}}">{{.Text}}</b>{{else}}{{.Text}}{{end}}{{end}}</p>
+    <time datetime="{{.At.Format "2006-01-02T15:04:05Z07:00"}}">{{.At.Format "2 Jan 2006, 15:04"}} UTC</time>
+    {{if gt (len .Changes) 1}}<dl>{{range .Changes}}
+      <dt>{{.Label}}</dt><dd>{{if .Hidden}}<i>hidden</i>{{else}}{{with .Old}}<del>{{.}}</del> {{end}}{{or .New "–"}}{{end}}</dd>{{end}}
+    </dl>{{end}}</li>
+  {{else}}<li class="muted">No activity yet.</li>{{end}}
+  </ol>
+  {{with .Older}}<p><a href="{{.}}">Older</a></p>{{end}}
+</section>
+{{end}}{{end}}
+</main>
+</html>
